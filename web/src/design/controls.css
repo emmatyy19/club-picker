@@ -56,3 +56,32 @@
 .mantine-Table-td {
   font-variant-numeric: tabular-nums;
 }
+.mantine-Select-dropdown {
+  padding: 5px;
+  border: 1px solid #d9decf;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgb(25 61 49 / 12%);
+}
+.mantine-Select-option {
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.mantine-Select-option[data-checked] {
+  background: #e4ecdb;
+  color: #294a34;
+}
+.mantine-Select-option:not([data-combobox-disabled]):is(
+    :hover,
+    [data-combobox-selected]
+  ) {
+  background: #d4e2c7;
+  color: #193d31;
+}
+@media (pointer: coarse) {
+  .mantine-Select-option {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}

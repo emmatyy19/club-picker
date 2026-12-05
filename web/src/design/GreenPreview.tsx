@@ -8,6 +8,7 @@ import {
   Group,
   MantineProvider,
   NumberInput,
+  Select,
   RangeSlider,
   SegmentedControl,
 } from "@mantine/core";
@@ -195,21 +196,20 @@ export function GreenPreview() {
                       {club}
                     </Badge>
                   </Button>
-                  <label className="green-date-select">
-                    <span>Dates</span>
-                    <select
-                      aria-label="Session date"
-                      value={session}
-                      onChange={(e) => setSession(e.target.value)}
-                    >
-                      <option value="all">All sessions</option>
-                      {dates.map((d, i) => (
-                        <option key={d} value={d}>
-                          Session {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Select
+                    className="green-date-select"
+                    label="Dates"
+                    allowDeselect={false}
+                    value={session}
+                    onChange={(v) => v && setSession(v)}
+                    data={[
+                      { value: "all", label: "All sessions" },
+                      ...dates.map((value, i) => ({
+                        value,
+                        label: `Session ${i + 1}`,
+                      })),
+                    ]}
+                  />
                   <div className="green-metric">
                     <SegmentedControl
                       aria-label="Distance metric"

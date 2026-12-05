@@ -46,6 +46,7 @@ echarts.use([
   CanvasRenderer,
 ]);
 export function ShotChart({
+  highlighted,
   target,
   corridorWidthM = 36.576,
   shots,
@@ -59,6 +60,7 @@ export function ShotChart({
   selected,
   onSelect,
 }: {
+  highlighted?: Set<string>;
   target?: TargetSize;
   corridorWidthM?: number;
   shots: Shot[];
@@ -170,7 +172,13 @@ export function ShotChart({
             s[colorBy],
             all.map((s) => s[colorBy]),
           ),
-          opacity: shotKey(s) === selected ? 1 : 0.75,
+          opacity: highlighted
+            ? highlighted.has(shotKey(s))
+              ? 1
+              : 0.14
+            : shotKey(s) === selected
+              ? 1
+              : 0.75,
           borderColor: "#fffdf7",
           borderWidth: 1,
         },
@@ -517,6 +525,7 @@ export function ShotChart({
     };
   }, [
     corridorWidthM,
+    highlighted,
     target,
     shots,
     all,

@@ -125,6 +125,7 @@ export function MissPatterns({
           />
         )}
         <NumberInput
+          size="sm"
           label={`Target width (${unit})`}
           value={Number(width.toFixed(1))}
           min={1}

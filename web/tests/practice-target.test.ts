@@ -21,7 +21,7 @@ it("scores the overhead forward coordinate, includes boundary hits and omits mis
       "total",
       size,
     ),
-  ).toEqual({ hits: 2, plotted: 3, dates: 1 });
+  ).toMatchObject({ hits: 2, plotted: 3, dates: 1 });
   expect(targetBounds(size, "yd").right).toBeCloseTo(3 / 0.9144);
 });
 it("falls back to distinct clubs in the available set after filters change", () => {
@@ -34,4 +34,21 @@ it("falls back to distinct clubs in the available set after filters change", () 
   );
   expect([c.a.club_id, c.b.club_id]).toEqual(["a-7", "a-8"]);
   expect(targetClubs([other], "missing", "", "").b).toBeUndefined();
+});
+
+it("assigns each overhead shot to one zone, from long left to short right", () => {
+  const rows = [11, 10, 9].flatMap((y) =>
+    [-2, 0, 2].map((x) => ({
+      ...shot,
+      total_distance_geometry: "radial" as const,
+      total_m: Math.hypot(x, y),
+      total_side_m: x,
+    })),
+  );
+  const score = scoreTarget(rows, "total", {
+    distance: 10,
+    width: 2,
+    depth: 1,
+  });
+  expect(score.zones).toEqual(rows.map((s) => [s]));
 });

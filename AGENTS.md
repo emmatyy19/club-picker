@@ -127,3 +127,12 @@ Add meaningful deterministic tests under `tests/`, mirroring `src/club_picker/`.
 The full pytest suite runs in CI and pre-commit. Test data validation, unit
 conversion, duplicate imports, chronology, and future recommendation boundary
 cases alongside their implementations. Do not add placeholder tests.
+
+### UI review
+
+For changes to interactive controls, inspect the rendered desktop and phone layouts.
+Open each changed dropdown and check the menu as well as its closed field. Compare
+with shared controls for typography, chevron inset, space for long labels, and
+selected, focused and disabled states. Check keyboard selection and dismissal,
+phone tap targets, menu clipping near viewport edges and dialogs, and horizontal
+overflow. Exercise related controls in other views when changing shared styles.
