@@ -72,7 +72,7 @@ const PREFIX = 'my-caddie-shell:' + ROOT + ':';
 const CACHE = PREFIX + '${version}';
 const FILES = ${JSON.stringify(files)}.map(p => new URL(p, ROOT).href);
 self.addEventListener('install', event => event.waitUntil(
-  caches.open(CACHE).then(cache => cache.addAll(FILES))
+  caches.open(CACHE).then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' }))))
 ));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const key of await caches.keys()) if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
@@ -87,7 +87,22 @@ self.addEventListener('fetch', event => {
   if(url.origin !== new URL(ROOT).origin || !url.href.startsWith(ROOT)) return;
   const isHome = event.request.mode === 'navigate' &&
     (url.pathname === new URL(ROOT).pathname || url.pathname === new URL('index.html', ROOT).pathname);
-  const key = isHome ? new URL('index.html',ROOT).href : event.request.url;
+  if (isHome) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(event.request, { cache: 'no-cache' });
+        if (response.ok) return response;
+        return (await cache.match(new URL('index.html', ROOT).href)) || response;
+      } catch (error) {
+        const offline = await cache.match(new URL('index.html', ROOT).href);
+        if (offline) return offline;
+        throw error;
+      }
+    })());
+    return;
+  }
+  const key = event.request.url;
   if(!FILES.includes(key)) return;
   event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(key)) || fetch(event.request)));
 });

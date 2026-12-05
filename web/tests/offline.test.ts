@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,8 +20,12 @@ it("caches only bundled files under the app scope and serves offline home naviga
     await (plugin.closeBundle as () => Promise<void>)();
     const events: Record<string, (e: any) => void> = {};
     const urls: string[] = [];
+    const fetch = vi
+      .fn<() => Promise<Response>>()
+      .mockRejectedValue(new TypeError("Offline"));
     runInNewContext(await readFile(join(root, "sw.js"), "utf8"), {
       URL,
+      Request,
       self: {
         registration: { scope: "https://example.test/club-picker/" },
         addEventListener: (name: string, fn: (e: any) => void) => {
@@ -30,15 +34,16 @@ it("caches only bundled files under the app scope and serves offline home naviga
       },
       caches: {
         open: async () => ({
-          addAll: async (paths: string[]) => {
-            urls.push(...paths);
+          addAll: async (requests: Request[]) => {
+            for (const request of requests) {
+              expect(request.cache).toBe("reload");
+              urls.push(request.url);
+            }
           },
           match: async (key: string) => `cached:${key}`,
         }),
       },
-      fetch: () => {
-        throw Error("Unexpected network request");
-      },
+      fetch,
     });
     let work: Promise<unknown> | undefined;
     events.install({
@@ -64,6 +69,13 @@ it("caches only bundled files under the app scope and serves offline home naviga
     };
     expect(await send("https://example.test/club-picker/?launch=home")).toBe(
       "cached:https://example.test/club-picker/index.html",
+    );
+    const fresh = new Response("current release");
+    fetch.mockResolvedValueOnce(fresh);
+    expect(await send("https://example.test/club-picker/")).toBe(fresh);
+    expect(fetch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: "navigate" }),
+      { cache: "no-cache" },
     );
     expect(send("https://example.test/other/")).toBeUndefined();
     expect(
