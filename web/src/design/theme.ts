@@ -2,6 +2,7 @@ import {
   Button,
   createTheme,
   NumberInput,
+  Select,
   SegmentedControl,
 } from "@mantine/core";
 
@@ -38,6 +39,7 @@ export const greenTheme = createTheme({
     ],
   },
   components: {
+    Select: Select.extend({ defaultProps: { rightSectionWidth: 36 } }),
     Button: Button.extend({ defaultProps: { size: "sm", radius: "xl" } }),
     NumberInput: NumberInput.extend({ defaultProps: { size: "md" } }),
     SegmentedControl: SegmentedControl.extend({

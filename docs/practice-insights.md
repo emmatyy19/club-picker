@@ -250,3 +250,9 @@ The fraction counts displayed shots inside or on the rectangle divided by all
 plotted shots for that club. Each shot counts once. The supporting counts show
 how many selected shots could be plotted and how many known practice dates
 they cover. Tags and playback narrow the sample.
+
+Each club’s grid shows where the plotted shots fall relative to the rectangle.
+Long misses are at the top and short misses at the bottom. The peach cells
+mark the most frequent miss for that club, including ties. Tap an occupied
+cell to highlight its shots on the overhead chart, then open **shots by date**
+to see how often it occurred on each practice date. Tap the cell again to clear.

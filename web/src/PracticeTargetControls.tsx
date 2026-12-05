@@ -1,10 +1,13 @@
+import { Select, TextInput } from "@mantine/core";
 import { useState } from "react";
 import {
-  scoreTarget,
+  type scoreTarget,
+  zoneLabels,
+  type TargetSelection,
   type TargetSize,
   type targetClubs,
 } from "./practiceTarget";
-import type { Metric, Unit, Shot } from "./data";
+import type { Unit, Shot } from "./data";
 
 function DimensionInput({
   label,
@@ -21,23 +24,21 @@ function DimensionInput({
   const shown = Number((value / scale).toFixed(1));
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <label>
-      {label} ({unit})
-      <input
-        type="number"
-        min="0.1"
-        max="1000"
-        step="0.1"
-        value={draft ?? shown}
-        onChange={(e) => {
-          const raw = e.target.value;
-          setDraft(raw);
-          const n = Number(raw);
-          if (n >= 0.1 && n <= 1000) onChange(n * scale);
-        }}
-        onBlur={() => setDraft(null)}
-      />
-    </label>
+    <TextInput
+      label={`${label} (${unit})`}
+      type="number"
+      min="0.1"
+      max="1000"
+      step="0.1"
+      value={draft ?? shown}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const n = Number(raw);
+        if (n >= 0.1 && n <= 1000) onChange(n * scale);
+      }}
+      onBlur={() => setDraft(null)}
+    />
   );
 }
 
@@ -48,8 +49,9 @@ export function PracticeTargetControls({
   onSet,
   onFirst,
   onSecond,
-  shots,
-  metric,
+  results,
+  selection,
+  onSelectZone,
   unit,
 }: {
   size: TargetSize;
@@ -58,8 +60,13 @@ export function PracticeTargetControls({
   onSet: (id: string) => void;
   onFirst: (id: string) => void;
   onSecond: (id: string) => void;
-  shots: Shot[];
-  metric: Metric;
+  results: {
+    club: Shot;
+    count: number;
+    score: ReturnType<typeof scoreTarget>;
+  }[];
+  selection: TargetSelection | null;
+  onSelectZone: (value: TargetSelection | null) => void;
   unit: Unit;
 }) {
   const { sets, set, clubs, a, b } = choice;
@@ -86,39 +93,42 @@ export function PracticeTargetControls({
         ))}
       </div>
       <div className="target-fields">
-        <label>
-          Club set
-          <select value={set ?? ""} onChange={(e) => onSet(e.target.value)}>
-            {sets.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Club set"
+          data={sets}
+          value={set ?? null}
+          disabled={!sets.length}
+          placeholder="Unavailable"
+          allowDeselect={false}
+          onChange={(value) => value && onSet(value)}
+        />
         {[a, b].map((club, i) => (
-          <label key={i}>
-            Club {i + 1}
-            <select
-              disabled={!club}
-              value={club?.club_id ?? ""}
-              onChange={(e) => (i === 0 ? onFirst : onSecond)(e.target.value)}
-            >
-              {!club && <option value="">Unavailable</option>}
-              {clubs
-                .filter((s) => i === 0 || s.club_id !== a?.club_id)
-                .map((s) => (
-                  <option key={s.club_id} value={s.club_id}>
-                    {s.club_label}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <Select
+            key={i}
+            label={`Club ${i + 1}`}
+            disabled={!club}
+            placeholder="Unavailable"
+            allowDeselect={false}
+            value={club?.club_id ?? null}
+            data={clubs
+              .filter((s) => i === 0 || s.club_id !== a?.club_id)
+              .map((s) => ({ value: s.club_id, label: s.club_label }))}
+            onChange={(value) => value && (i === 0 ? onFirst : onSecond)(value)}
+          />
         ))}
       </div>
       <div className="target-results">
-        {[a, b].map((club) => {
-          if (!club) return null;
-          const rows = shots.filter((s) => s.club_id === club.club_id);
-          const score = scoreTarget(rows, metric, size);
+        {results.map(({ club, count, score }) => {
+          const active =
+            selection?.clubId === club.club_id ? selection.zone : null;
+          const dates = new Map<string, number>();
+          for (const s of active === null ? [] : score.zones[active]) {
+            const date = s.session_date ?? "Undated";
+            dates.set(date, (dates.get(date) ?? 0) + 1);
+          }
+          const maxMiss = Math.max(
+            ...score.zones.map((shots, i) => (i === 4 ? 0 : shots.length)),
+          );
           return (
             <div key={club.club_id}>
               <strong>{club.club_label}</strong>
@@ -128,9 +138,59 @@ export function PracticeTargetControls({
                   : "No plottable shots"}
               </span>
               <small>
-                {score.plotted} of {rows.length} shots plotted · {score.dates}{" "}
+                {score.plotted} of {count} shots plotted · {score.dates}{" "}
                 practice {score.dates === 1 ? "date" : "dates"}
               </small>
+              {score.plotted > 0 && (
+                <div
+                  className="target-zone-grid"
+                  role="group"
+                  aria-label={club.club_label + " target zones"}
+                >
+                  {zoneLabels.map((label, i) => {
+                    const n = score.zones[i].length;
+                    return (
+                      <button
+                        type="button"
+                        key={label}
+                        disabled={!n}
+                        aria-pressed={active === i}
+                        className={
+                          i === 4
+                            ? "inside"
+                            : n > 0 && n === maxMiss
+                              ? "common-miss"
+                              : ""
+                        }
+                        onClick={() =>
+                          onSelectZone(
+                            active === i
+                              ? null
+                              : { clubId: club.club_id, zone: i },
+                          )
+                        }
+                      >
+                        <span>{label}</span>
+                        <strong>{n}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {active !== null && (
+                <details key={active} className="target-zone-dates">
+                  <summary>{zoneLabels[active]} · shots by date</summary>
+                  <ul>
+                    {[...dates]
+                      .sort(([a], [b]) => b.localeCompare(a))
+                      .map(([date, n]) => (
+                        <li key={date}>
+                          {date} · {n} {n === 1 ? "shot" : "shots"}
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
             </div>
           );
         })}

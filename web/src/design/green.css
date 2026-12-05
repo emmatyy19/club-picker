@@ -216,23 +216,8 @@ h1 {
   color: #193d31;
 }
 .green-date-select {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid #d9decf;
-  border-radius: 12px;
-  min-height: 44px;
-  font-size: 14px;
-}
-.green-date-select span {
-  color: #5c685f;
-}
-.green-date-select select {
-  background: transparent;
-  border: 0;
-  color: #193d31;
-  max-width: 150px;
+  min-width: 0;
+  max-width: 160px;
 }
 .green-metric {
   margin-left: auto;
@@ -695,15 +680,6 @@ h1 {
   }
   .green-toolbar .mantine-Button-label {
     gap: 6px;
-    font-size: 12px;
-  }
-  .green-date-select {
-    padding: 8px;
-    font-size: 12px;
-    gap: 6px;
-  }
-  .green-date-select select {
-    max-width: 95px;
     font-size: 12px;
   }
   .green-metric {

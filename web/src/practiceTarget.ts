@@ -49,15 +49,32 @@ export function targetClubs(
   return { sets, set, clubs, a, b };
 }
 
+export const zoneLabels = [
+  "Long left",
+  "Long",
+  "Long right",
+  "Left",
+  "Inside",
+  "Right",
+  "Short left",
+  "Short",
+  "Short right",
+] as const;
+export type TargetSelection = { clubId: string; zone: number };
+
 export function scoreTarget(shots: Shot[], metric: Metric, size: TargetSize) {
   const plotted = plottedShots(shots, metric, "overhead");
   const { left, right, near, far } = targetBounds(size, "m");
-  const hits = plotted.filter((s) => {
-    const [x, y] = overheadPoint(s, metric, "m")!;
-    return x >= left && x <= right && y >= near && y <= far;
-  }).length;
+  const zones = zoneLabels.map((): Shot[] => []);
+  for (const shot of plotted) {
+    const [x, y] = overheadPoint(shot, metric, "m")!;
+    const row = y > far ? 0 : y < near ? 2 : 1;
+    const col = x < left ? 0 : x > right ? 2 : 1;
+    zones[row * 3 + col].push(shot);
+  }
   return {
-    hits,
+    zones,
+    hits: zones[4].length,
     plotted: plotted.length,
     dates: new Set(
       plotted.flatMap((s) => (s.session_date ? [s.session_date] : [])),

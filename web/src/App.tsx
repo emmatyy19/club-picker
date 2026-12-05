@@ -1,5 +1,10 @@
 import { PracticeTargetControls } from "./PracticeTargetControls";
-import { initialTarget, targetClubs } from "./practiceTarget";
+import {
+  initialTarget,
+  targetClubs,
+  scoreTarget,
+  type TargetSelection,
+} from "./practiceTarget";
 import { RolloutView } from "./RolloutView";
 import { MissPatterns } from "./MissPatterns";
 import { ChartTools } from "./ChartTools";
@@ -141,6 +146,8 @@ function preferences(): Preferences {
 }
 export function App() {
   const phone = import.meta.env.MODE === "phone";
+  const [targetSelection, setTargetSelection] =
+    useState<TargetSelection | null>(null);
   const [showTarget, setShowTarget] = useState(false);
   const [target, setTarget] = useState(initialTarget);
   const [targetSet, setTargetSet] = useState("set-a");
@@ -391,6 +398,30 @@ export function App() {
           ),
     [comparisonShots, playbackDate, prefs.view],
   );
+  const targetResults = useMemo(
+    () =>
+      targeting
+        ? [choice.a, choice.b].flatMap((club) => {
+            if (!club) return [];
+            const rows = matched.filter((s) => s.club_id === club.club_id);
+            return [
+              {
+                club,
+                count: rows.length,
+                score: scoreTarget(rows, prefs.metric, target),
+              },
+            ];
+          })
+        : [],
+    [targeting, choice, matched, prefs.metric, target],
+  );
+  const highlighted = useMemo(() => {
+    if (!targetSelection) return undefined;
+    const zone = targetResults.find(
+      (r) => r.club.club_id === targetSelection.clubId,
+    )?.score.zones[targetSelection.zone];
+    return zone?.length ? new Set(zone.map(shotKey)) : undefined;
+  }, [targetResults, targetSelection]);
   const pageCount = Math.max(1, Math.ceil(matched.length / 20));
   const page = Math.min(requestedPage, pageCount - 1);
   const usable = matched.filter((s) => s.quality === "usable");
@@ -984,6 +1015,7 @@ export function App() {
                             checked={showTarget}
                             onChange={(e) => {
                               setShowTarget(e.currentTarget.checked);
+                              setTargetSelection(null);
                               if (e.currentTarget.checked)
                                 updatePrefs({ metric: "total" });
                             }}
@@ -996,8 +1028,9 @@ export function App() {
                               onSet={setTargetSet}
                               onFirst={setTargetFirst}
                               onSecond={setTargetSecond}
-                              shots={matched}
-                              metric={prefs.metric}
+                              results={targetResults}
+                              selection={highlighted ? targetSelection : null}
+                              onSelectZone={setTargetSelection}
                               unit={prefs.unit}
                             />
                           )}
@@ -1015,6 +1048,7 @@ export function App() {
                         />
                       ) : plotted.length ? (
                         <ShotChart
+                          highlighted={highlighted}
                           target={targeting ? target : undefined}
                           corridorWidthM={corridorWidthM}
                           shots={matched}
